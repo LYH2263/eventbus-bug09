@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<title>go-eventbus 控制台</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem;background:#0f172a;color:#e2e8f0}
+h1{color:#38bdf8}pre{background:#1e293b;padding:1rem;border-radius:8px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>go-eventbus</h1>
+<p>事件总线 Hub · TopicRouter · SubscriberRegistry · AckTracker · DLQ</p>
+<pre id="stats">loading...</pre>
+<script>
+async function load(){
+  const r=await fetch('/api/stats');document.getElementById('stats').textContent=JSON.stringify(await r.json(),null,2);
+}
+load();setInterval(load,5000);
+</script>
+</body>
+</html>
