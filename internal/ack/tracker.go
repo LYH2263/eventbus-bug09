@@ -28,15 +28,25 @@ func NewTracker(timeout time.Duration) *Tracker {
 	}
 }
 
-func (t *Tracker) Register(eventID, subID string) {
+// Register records a pending delivery and stores a copy of the envelope so
+// that a later Ack/Nack and DLQ replay can correlate it back to the original
+// event. The key matches what Confirm/Pending/Reject look up.
+func (t *Tracker) Register(env *event.Envelope, subID string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	key := deliveryKey(eventID, subID)
+	key := deliveryKey(env.ID, subID)
 	t.pending[key] = &Pending{
-		EventID: eventID,
+		EventID: env.ID,
 		SubID:   subID,
 		Until:   time.Now().Add(t.timeout),
 		State:   StatePending,
+		Envelope: &event.Envelope{
+			ID:        env.ID,
+			Topic:     env.Topic,
+			Payload:   append([]byte(nil), env.Payload...),
+			Metadata:  event.CloneMeta(env.Metadata),
+			CreatedAt: env.CreatedAt,
+		},
 	}
 }
 
@@ -76,8 +86,13 @@ func (t *Tracker) Pending(deliveryID string) (*Pending, bool) {
 	if !ok {
 		return nil, false
 	}
-	env := &event.Envelope{ID: p.EventID, Topic: p.SubID}
-	return &Pending{EventID: p.EventID, SubID: p.SubID, Envelope: env, State: p.State}, true
+	return &Pending{
+		EventID:  p.EventID,
+		SubID:    p.SubID,
+		Until:    p.Until,
+		State:    p.State,
+		Envelope: p.Envelope,
+	}, true
 }
 
 func deliveryKey(eventID, subID string) string {

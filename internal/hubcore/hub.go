@@ -60,6 +60,11 @@ func (c *Core) SetDispatchWorkers(n int) {
 	c.dispatch.SetWorkers(n)
 }
 
+// DLQ exposes the dead-letter queue for diagnostics and replay tooling.
+func (c *Core) DLQ() *dlq.Queue {
+	return c.dlq
+}
+
 // Publish matches topic, dispatches to subscribers, registers ack leases.
 func (c *Core) Publish(ctx context.Context, topic string, payload []byte, meta map[string]string) (string, int, error) {
 	if err := ctx.Err(); err != nil {

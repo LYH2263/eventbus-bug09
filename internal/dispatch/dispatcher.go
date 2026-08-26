@@ -67,6 +67,9 @@ func (d *Dispatcher) Dispatch(ctx context.Context, env *event.Envelope, subIDs [
 			Envelope: env,
 			SubID:    subID,
 		}
+		// Register the ack lease so a later Ack/Nack can look this delivery up
+		// by its key (eventID:subID). Without this, Confirm returns ErrUnknown.
+		d.ack.Register(env, subID)
 		err := d.pool.Run(ctx, func() error {
 			return h(delivery.Envelope)
 		})
@@ -95,6 +98,8 @@ func (d *Dispatcher) DispatchSync(ctx context.Context, env *event.Envelope, subI
 		Envelope: env,
 		SubID:    subID,
 	}
+	// Register the ack lease for synchronous dispatch as well.
+	d.ack.Register(env, subID)
 	err := h(delivery.Envelope)
 	if err != nil {
 		return err
